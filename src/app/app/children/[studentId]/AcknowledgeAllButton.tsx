@@ -41,7 +41,11 @@ export function AcknowledgeAllButton({
   return (
     <form action={submit}>
       <input type="hidden" name="studentId" value={studentId} />
-      <SubmitButton variant="secondary" pendingLabel="Marking…">
+      <SubmitButton
+        variant="secondary"
+        pendingLabel="Marking…"
+        className="w-full sm:w-auto"
+      >
         <CheckCheck size={15} aria-hidden="true" /> Mark {unreadCount} as read
       </SubmitButton>
     </form>

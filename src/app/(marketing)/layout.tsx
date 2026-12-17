@@ -22,22 +22,27 @@ export default function MarketingLayout({
             <span className="font-display text-lg font-bold text-ink">EduTrack</span>
           </Link>
 
-          <nav aria-label="Main" className="ml-auto flex items-center gap-1">
+          {/*
+            At phone width three links plus the logo do not fit, and "Sign in"
+            wrapped onto two lines. Plans drops out below `sm` (it stays in the
+            footer), and nothing here is allowed to wrap.
+          */}
+          <nav aria-label="Main" className="ml-auto flex items-center gap-1 whitespace-nowrap">
             <Link
               href="/plans"
-              className="rounded-full px-3 py-1.5 text-[13px] font-semibold text-gray-600 hover:bg-gray-100"
+              className="hidden rounded-full px-3 py-1.5 text-[13px] font-semibold text-gray-600 hover:bg-gray-100 sm:inline-block"
             >
               Plans
             </Link>
             <Link
               href="/login"
-              className="rounded-full px-3 py-1.5 text-[13px] font-semibold text-gray-600 hover:bg-gray-100"
+              className="rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-gray-600 hover:bg-gray-100 sm:px-3"
             >
               Sign in
             </Link>
             <Link
               href="/signup"
-              className="rounded-full bg-brand-900 px-4 py-1.5 text-[13px] font-semibold text-white hover:bg-brand-800"
+              className="rounded-full bg-brand-900 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-brand-800 sm:px-4"
             >
               Create centre
             </Link>
@@ -51,6 +56,17 @@ export default function MarketingLayout({
 
       <footer className="border-t border-hairline bg-white">
         <div className="mx-auto w-full max-w-5xl px-4 py-6 text-[12px] text-gray-500">
+          <nav aria-label="Footer" className="mb-3 flex flex-wrap gap-x-4 gap-y-1">
+            <Link href="/plans" className="font-semibold text-gray-600 hover:text-ink">
+              Plans
+            </Link>
+            <Link href="/login" className="font-semibold text-gray-600 hover:text-ink">
+              Sign in
+            </Link>
+            <Link href="/signup" className="font-semibold text-gray-600 hover:text-ink">
+              Create a centre
+            </Link>
+          </nav>
           <p>
             EduTrack — student progress tracking for tuition centres. Built for teachers
             who have thirty seconds, and parents who read one message.

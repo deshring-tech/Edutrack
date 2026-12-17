@@ -87,6 +87,30 @@ Withdrawing a student frees a plan seat and keeps their history. Deactivating a
 teacher is refused while they still own live batches, so no batch is ever left
 unloggable.
 
+## On a phone
+
+Teachers and parents use EduTrack on their phones, so that is the primary
+layout, not an afterthought:
+
+- **Bottom tab bar** with labelled tabs on small screens; the same links sit in
+  the header from tablet width up.
+- **Add to home screen.** The app ships a web app manifest and icons, so a
+  parent can install it next to WhatsApp and open it full screen. In Chrome on
+  Android: menu → *Add to home screen*. In Safari on iPhone: Share → *Add to Home
+  Screen*. It opens on the signed-in user's own home screen.
+- **The newest update comes first** on a child's page, directly under the
+  progress summary, with older history paged below.
+
+### Demo data stays current
+
+Seeded history is dated relative to the day it was generated, and the dashboard
+looks back 30–90 days, so a demo left for a few weeks used to show "—"
+everywhere. The launcher (`start-edutrack.bat` / `npm run setup`) now notices
+when the demo centre's data is more than three weeks old and tops it up. The
+seed only adds and only touches the demo centre — any centre you create
+yourself is left alone. It also resets the demo accounts to
+`demo-password-123`, the password the login page advertises.
+
 ## Architecture
 
 Layers depend strictly downward. Nothing in `domain/` knows that a database or

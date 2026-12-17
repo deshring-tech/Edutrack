@@ -3,13 +3,19 @@
  *
  * Purpose        Take a freshly cloned checkout to a runnable application
  *                without the operator knowing anything about Prisma or .env.
- * Responsibility Create configuration, apply migrations, and seed once.
+ * Responsibility Create configuration, apply migrations, and keep demo data
+ *                current.
  * Dependencies   node:fs, node:crypto, node:child_process, @prisma/client.
  *
  * Safe to run repeatedly. Every step checks whether it has already been done:
- * an existing `.env` is never overwritten (that would rotate SESSION_SECRET and
- * sign everybody out), and seeding is skipped once any centre exists (that
- * would be a silent no-op at best and duplicate history at worst).
+ *  - an existing `.env` is never overwritten (that would rotate SESSION_SECRET
+ *    and sign everybody out);
+ *  - an empty database is seeded;
+ *  - an existing database is left alone, EXCEPT that the demo centre's history
+ *    is topped up when it has aged past the dashboard's windows. The seed is
+ *    additive and scoped to the demo centre, so real centres are never touched.
+ *    It does reset the demo accounts to the documented demo password, which is
+ *    the point: the login page advertises that password.
  *
  * Invoked by start-edutrack.bat and available as `npm run setup`.
  */
@@ -62,12 +68,34 @@ function createEnvFile() {
   writeFileSync(envPath, contents, { encoding: "utf8", flag: "wx" });
 }
 
-async function centreCount() {
+/** Matches the id prisma/seed.ts gives the demo centre. */
+const DEMO_CENTRE_ID = "centre_brightminds";
+
+/**
+ * Demo data older than this has started falling out of the dashboard's
+ * windows (engagement looks back 30 days, progress 90).
+ */
+const DEMO_STALE_AFTER_DAYS = 21;
+
+async function databaseState() {
   // Imported lazily: the Prisma client does not exist until `generate` has run.
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient();
   try {
-    return await db.centre.count();
+    const [centres, newestDemoEntry] = await Promise.all([
+      db.centre.count(),
+      db.timelineEntry.findFirst({
+        where: { centreId: DEMO_CENTRE_ID },
+        orderBy: { occurredAt: "desc" },
+        select: { occurredAt: true },
+      }),
+    ]);
+
+    const demoAgeDays = newestDemoEntry
+      ? Math.floor((Date.now() - newestDemoEntry.occurredAt.getTime()) / 86_400_000)
+      : null;
+
+    return { centres, demoAgeDays };
   } finally {
     await db.$disconnect();
   }
@@ -87,13 +115,23 @@ async function main() {
   console.log("[3/4] Applying database migrations");
   run("npx prisma migrate deploy");
 
-  const existingCentres = await centreCount();
+  const { centres, demoAgeDays } = await databaseState();
 
-  if (existingCentres > 0) {
-    console.log(`[4/4] Database already has ${existingCentres} centre(s) — skipping seed`);
-  } else {
+  if (centres === 0) {
     console.log("[4/4] Empty database — loading demo data (this takes a minute)");
     run("npm run db:seed");
+  } else if (demoAgeDays !== null && demoAgeDays > DEMO_STALE_AFTER_DAYS) {
+    // Seeded history is dated relative to the day it ran. Weeks later it ages
+    // out of the dashboard's windows and the demo shows "—" everywhere with no
+    // hint why. Re-seeding is safe: the seed only adds and upserts, touches
+    // only the demo centre, and never deletes anything — other centres in the
+    // same database are left exactly as they are.
+    console.log(
+      `[4/4] Demo data is ${demoAgeDays} days old — topping it up so the dashboard isn't empty`,
+    );
+    run("npm run db:seed");
+  } else {
+    console.log(`[4/4] Database already has ${centres} centre(s) — skipping seed`);
   }
 
   console.log("\nReady.");

@@ -23,7 +23,7 @@ import { getProgress, type StudentProgress } from "./progress.service";
 export const TIMELINE_PAGE_SIZE = 50;
 
 export interface TimelinePage {
-  /** Oldest-first, ready to render as a thread. */
+  /** Newest-first, so the latest update is the first thing a parent sees. */
   items: TimelineItem[];
   /** Cursor for the next, older page — null when this is the last one. */
   olderCursor: string | null;
@@ -138,9 +138,12 @@ export async function getStudentProfile(
       batchId ? (batchStats?.get(batchId)?.homeworkPercent ?? null) : null,
     ),
     timeline: {
-      // Reversed to oldest-first for reading, like a chat thread. The cursor is
-      // taken before this flip, from the genuinely oldest row.
-      items: [...pageRows].reverse().map((row) => ({
+      // Newest first. This was once reversed to read oldest-first like a chat
+      // thread — but a chat opens scrolled to the bottom, and this page opens
+      // at the top beneath a summary card, so a parent had to scroll past
+      // forty-nine older updates to find today's. Newest-first puts today's
+      // attendance directly under the summary, and "Show older" at the end.
+      items: pageRows.map((row) => ({
         id: row.id,
         kind: row.kind as TimelineKind,
         body: row.body,

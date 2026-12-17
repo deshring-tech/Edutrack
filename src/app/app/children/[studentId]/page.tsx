@@ -44,7 +44,11 @@ export default async function ChildPage({ params, searchParams }: ChildPageProps
 
   return (
     <>
-      <header className="mb-3 flex items-center gap-2">
+      {/*
+        Wraps on a phone: the mark-all button drops to its own row instead of
+        squeezing the child's name onto two lines beside it.
+      */}
+      <header className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-2.5">
         <Link
           href="/app/children"
           aria-label="Back to my children"
@@ -54,15 +58,19 @@ export default async function ChildPage({ params, searchParams }: ChildPageProps
         </Link>
         <Avatar name={profile.fullName} color={profile.avatarColor} size={40} />
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-xl font-bold text-ink">{profile.fullName}</h1>
+          <h1 className="truncate font-display text-xl font-bold text-ink">
+            {profile.fullName}
+          </h1>
           <p className="truncate text-[12.5px] text-gray-500">
             {profile.batchName ?? "No batch yet"}
           </p>
         </div>
-        <AcknowledgeAllButton
-          studentId={profile.id}
-          unreadCount={profile.unacknowledgedCount}
-        />
+        <div className="w-full sm:w-auto">
+          <AcknowledgeAllButton
+            studentId={profile.id}
+            unreadCount={profile.unacknowledgedCount}
+          />
+        </div>
       </header>
 
       <div className="grid gap-3 md:grid-cols-[320px_minmax(0,1fr)]">

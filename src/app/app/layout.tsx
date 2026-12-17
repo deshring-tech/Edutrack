@@ -2,8 +2,8 @@
  * MODULE: Application shell
  *
  * Purpose        The frame every signed-in page renders inside.
- * Responsibility Session lookup, role-aware navigation, sign-out.
- * Dependencies   session, rbac-free (navigation is cosmetic; each page still
+ * Responsibility Session lookup, the header, navigation and sign-out.
+ * Dependencies   session, AppNav (navigation is cosmetic; each page still
  *                authorises its own data).
  *
  * The navigation shown here is a convenience, not a control. Hiding a link does
@@ -13,51 +13,10 @@
 
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  GraduationCap,
-  LayoutDashboard,
-  LogOut,
-  Settings,
-  Users,
-  UserCheck,
-} from "lucide-react";
+import { GraduationCap, LogOut } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
-import { ROLE, type Role } from "@/domain/enums";
 import { logoutAction } from "@/app/(auth)/login/actions";
-
-interface NavItem {
-  href: string;
-  label: string;
-  icon: typeof Users;
-  roles: Role[];
-}
-
-const NAV_ITEMS: NavItem[] = [
-  {
-    href: "/app/dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    roles: [ROLE.OWNER],
-  },
-  {
-    href: "/app/batches",
-    label: "My batches",
-    icon: UserCheck,
-    roles: [ROLE.OWNER, ROLE.TEACHER],
-  },
-  {
-    href: "/app/children",
-    label: "My children",
-    icon: Users,
-    roles: [ROLE.PARENT],
-  },
-  {
-    href: "/app/admin/staff",
-    label: "Manage",
-    icon: Settings,
-    roles: [ROLE.OWNER],
-  },
-];
+import { AppNav } from "./AppNav";
 
 export default async function AppLayout({
   children,
@@ -67,8 +26,6 @@ export default async function AppLayout({
   // Middleware normally catches this; re-checking here covers the case where a
   // session expires between the middleware check and the render.
   if (!session) redirect("/login");
-
-  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(session.role));
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -81,41 +38,30 @@ export default async function AppLayout({
             <span className="font-display text-base font-bold text-white">EduTrack</span>
           </Link>
 
-          <nav aria-label="Main" className="ml-2 flex flex-1 items-center gap-1">
-            {visibleItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <item.icon size={14} aria-hidden="true" />
-                <span className="hidden sm:inline">{item.label}</span>
-              </Link>
-            ))}
-          </nav>
+          <AppNav role={session.role} variant="header" />
 
-          <Link
-            href="/app/settings"
-            className="hidden text-[12px] text-white/70 transition-colors hover:text-white sm:inline"
-          >
-            {session.fullName}
-          </Link>
-
-          <form action={logoutAction}>
+          <form action={logoutAction} className="ml-auto">
             <button
               type="submit"
               className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
             >
-              <LogOut size={14} aria-hidden="true" />
-              <span className="hidden sm:inline">Sign out</span>
+              <LogOut size={16} aria-hidden="true" />
+              {/*
+                Visually hidden on phones, but still announced — `display:none`
+                here used to leave screen readers with a nameless button.
+              */}
+              <span className="sr-only sm:not-sr-only">Sign out</span>
             </button>
           </form>
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-3 py-4">
+      {/* Bottom padding on phones keeps content clear of the tab bar. */}
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-3 pb-24 pt-4 sm:pb-6">
         {children}
       </main>
+
+      <AppNav role={session.role} variant="tabbar" />
     </div>
   );
 }

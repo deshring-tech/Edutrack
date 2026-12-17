@@ -23,12 +23,23 @@ import { requireSession } from "@/lib/auth/session";
 import { loadPage } from "@/lib/page-guard";
 import { getCentreOverview } from "@/server/services/dashboard.service";
 import { formatPercent } from "@/domain/metrics";
+import { PLAN } from "@/domain/enums";
 import { Avatar } from "@/components/ui/Avatar";
 import { Kpi } from "@/components/ui/Metrics";
 import { StatusPill } from "@/components/ui/Status";
 import { AttendanceChart } from "./AttendanceChart";
 
 export const metadata: Metadata = { title: "Centre dashboard" };
+
+/**
+ * The stored plan code is an identifier ("CENTRE"), not display text — the badge
+ * used to read "CENTRE plan". These match the names on the Plans page.
+ */
+const PLAN_LABEL: Record<string, string> = {
+  [PLAN.SOLO]: "Solo Tutor",
+  [PLAN.CENTRE]: "Centre",
+  [PLAN.INSTITUTE]: "Institute",
+};
 
 /** Regular-plural helper. Every count on this page is data-driven, so "1 updates" is reachable. */
 function pluralise(count: number, noun: string): string {
@@ -55,7 +66,7 @@ export default async function DashboardPage() {
           <p className="text-[13px] text-gray-500">Centre overview · today</p>
         </div>
         <span className="rounded-full bg-brand-100 px-3 py-1.5 text-xs font-semibold text-brand-900">
-          {overview.plan} plan · {overview.activeStudents}/{overview.seatLimit} seats
+          {`${PLAN_LABEL[overview.plan] ?? overview.plan} plan · ${overview.activeStudents}/${overview.seatLimit} seats`}
         </span>
       </header>
 
@@ -90,45 +101,83 @@ export default async function DashboardPage() {
         />
       </div>
 
+      {/*
+        `min-w-0` on each grid item is load-bearing. Grid items default to
+        `min-width: auto`, so the batch table's natural width used to stretch
+        its column past the screen and the whole dashboard scrolled sideways on
+        a phone (424px of content in a 375px viewport).
+      */}
       <div className="grid gap-4 md:grid-cols-3">
-        <section className="card p-4 md:col-span-2">
+        <section className="card min-w-0 p-4 md:col-span-2">
           <div className="mb-3 flex items-center gap-2">
             <Layers size={16} className="text-brand-700" aria-hidden="true" />
             <h2 className="font-semibold text-ink">Batches</h2>
           </div>
 
-          <div className="overflow-x-auto">
+          {/*
+            Phones get a stacked list. Six columns cannot fit at 375px, and
+            swiping sideways inside a card to learn whether a batch is at risk
+            hides the one thing an owner opens this for.
+          */}
+          <ul className="sm:hidden">
+            {overview.batches.map((batch) => (
+              <li key={batch.id} className="border-t border-[#f2f2f2] first:border-0">
+                <Link href={`/app/batches/${batch.id}`} className="block py-3">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate font-medium text-ink">{batch.name}</span>
+                    <StatusPill level={batch.health} />
+                  </span>
+                  <span className="mt-0.5 block text-[12px] text-gray-500">
+                    {batch.teacherName} · {batch.studentCount}{" "}
+                    {batch.studentCount === 1 ? "student" : "students"}
+                  </span>
+                  <span className="mt-1 flex gap-3 text-[12px]">
+                    <span style={{ color: "var(--color-kind-attendance)" }}>
+                      Attendance {formatPercent(batch.attendancePercent)}
+                    </span>
+                    <span style={{ color: "var(--color-kind-homework)" }}>
+                      Homework {formatPercent(batch.homeworkPercent)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 Attendance and homework completion by batch
               </caption>
               <thead>
-                <tr className="text-left text-[11px] uppercase text-gray-400">
-                  <th scope="col" className="py-2">Batch</th>
-                  <th scope="col">Teacher</th>
-                  <th scope="col">Students</th>
-                  <th scope="col">Attendance</th>
-                  <th scope="col">Homework</th>
-                  <th scope="col">Status</th>
+                <tr className="text-left text-[12px] text-gray-400">
+                  <th scope="col" className="py-2 pr-3 font-medium">Batch</th>
+                  <th scope="col" className="px-3 font-medium">Teacher</th>
+                  <th scope="col" className="px-3 text-right font-medium">Students</th>
+                  <th scope="col" className="px-3 text-right font-medium">Attendance</th>
+                  <th scope="col" className="px-3 text-right font-medium">Homework</th>
+                  <th scope="col" className="pl-3 font-medium">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {overview.batches.map((batch) => (
                   <tr key={batch.id} className="border-t border-[#f2f2f2]">
-                    <td className="py-2.5 font-medium text-ink">
+                    <td className="py-2.5 pr-3 font-medium text-ink">
                       <Link href={`/app/batches/${batch.id}`} className="hover:underline">
                         {batch.name}
                       </Link>
                     </td>
-                    <td className="text-gray-500">{batch.teacherName}</td>
-                    <td className="text-gray-600">{batch.studentCount}</td>
-                    <td className="text-gray-600">
+                    <td className="px-3 text-gray-500">{batch.teacherName}</td>
+                    <td className="px-3 text-right tabular-nums text-gray-600">
+                      {batch.studentCount}
+                    </td>
+                    <td className="px-3 text-right tabular-nums text-gray-600">
                       {formatPercent(batch.attendancePercent)}
                     </td>
-                    <td className="text-gray-600">
+                    <td className="px-3 text-right tabular-nums text-gray-600">
                       {formatPercent(batch.homeworkPercent)}
                     </td>
-                    <td>
+                    <td className="pl-3">
                       <StatusPill level={batch.health} />
                     </td>
                   </tr>
@@ -147,7 +196,7 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <section className="card p-4">
             <div className="mb-3 flex items-center gap-2">
               <AlertTriangle

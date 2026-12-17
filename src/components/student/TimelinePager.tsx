@@ -15,7 +15,7 @@
  */
 
 import Link from "next/link";
-import { ArrowLeft, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowLeft } from "lucide-react";
 import type { TimelinePage } from "@/server/services/student.service";
 
 interface TimelinePagerProps {
@@ -37,7 +37,8 @@ export function TimelinePager({ page, basePath }: TimelinePagerProps) {
           href={`${basePath}?before=${encodeURIComponent(page.olderCursor)}`}
           className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ink hover:shadow-sm"
         >
-          <ArrowUp size={14} aria-hidden="true" />
+          {/* The feed is newest-first, so older updates continue downward. */}
+          <ArrowDown size={14} aria-hidden="true" />
           Show older updates
         </Link>
       ) : (
